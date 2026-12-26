@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
   <meta name="description" content="購入した作品を除夜の鐘と燃焼演出で煩悩として浄化し、件数や金額をXへ共有できる非公式・ブラウザ完結型サイトです。DLsiteとは無関係です。" />
@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261227b" />
+  <link rel="stylesheet" href="./styles.css?v=20261227e" />
 </head>
 <body>
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
@@ -78,17 +78,33 @@
         </div>
 
         <div class="tab-panel is-active" data-panel="paste">
-          <ol class="guide-steps">
-            <li><a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">購入履歴（maniax）</a> または <a href="https://www.dlsite.com/home/mypage/userbuy" target="_blank" rel="noopener noreferrer">全年齢（home）</a> を開き、下の「絞り込み」で対象作品を「すべて」、購入月を1年分（例: 2026年1月〜12月）または対象月に設定して［表示］を押す</li>
-            <li><code>Ctrl + A</code> → <code>Ctrl + C</code> でページ全体をコピー</li>
-            <li>下の欄に貼り付けて読み込む（月ごとに複数回貼る場合は「現在のリストに追記」をチェック）</li>
-          </ol>
-          <figure class="guide-figure">
-            <img src="./assets/dlsite-filter-guide.png?v=20261227d" alt="購入履歴ページの絞り込み欄。対象作品がすべて、購入月が2026/01から2026/12、並び順が購入日の新しい順に設定された画面" class="guide-image" />
-            <figcaption class="guide-caption">
-              画像出典: <a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">https://www.dlsite.com/maniax/mypage/userbuy</a>
-            </figcaption>
-          </figure>
+          <div class="pc-only">
+            <ol class="guide-steps">
+              <li><a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">購入履歴（maniax）</a> または <a href="https://www.dlsite.com/home/mypage/userbuy" target="_blank" rel="noopener noreferrer">全年齢（home）</a> を開き、下の「絞り込み」で対象作品を「すべて」、購入月を1年分（例: 2026年1月〜12月）または対象月に設定して［表示］を押す</li>
+              <li><code>Ctrl + A</code> → <code>Ctrl + C</code> でページ全体をコピー</li>
+              <li>下の欄に貼り付けて読み込む（月ごとに複数回貼る場合は「現在のリストに追記」をチェック）</li>
+            </ol>
+            <figure class="guide-figure">
+              <img src="./assets/dlsite-filter-guide.png?v=20261227d" alt="購入履歴ページの絞り込み欄。対象作品がすべて、購入月が2026/01から2026/12、並び順が購入日の新しい順に設定された画面" class="guide-image" />
+              <figcaption class="guide-caption">
+                画像出典: <a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">https://www.dlsite.com/maniax/mypage/userbuy</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="mobile-only mobile-guide">
+            <p class="mobile-guide-text">
+              スマホでは <a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">購入履歴（maniax）</a> または <a href="https://www.dlsite.com/home/mypage/userbuy" target="_blank" rel="noopener noreferrer">全年齢（home）</a> を開き、一覧をコピーして下の欄に貼り付けてください（全選択しやすいPCブラウザでの取り込みもおすすめです）。
+            </p>
+            <details class="mobile-guide-details">
+              <summary>絞り込み設定の例を表示</summary>
+              <figure class="guide-figure">
+                <img src="./assets/dlsite-filter-guide.png?v=20261227d" alt="購入履歴ページの絞り込み欄。対象作品がすべて、購入月が2026/01から2026/12、並び順が購入日の新しい順に設定された画面" class="guide-image" />
+                <figcaption class="guide-caption">
+                  画像出典: <a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">https://www.dlsite.com/maniax/mypage/userbuy</a>
+                </figcaption>
+              </figure>
+            </details>
+          </div>
           <textarea
             id="paste-input"
             class="text-area"
@@ -199,11 +215,13 @@
           </div>
 
           <div class="purify-controls">
-            <button type="button" id="btn-bell-primary" class="btn btn-primary">鐘を撞いて1件払う</button>
-            <button type="button" id="btn-purify-all" class="btn btn-subtle">残りを一括浄化</button>
-            <button type="button" id="btn-undo" class="btn btn-subtle" disabled>1件戻す</button>
-            <button type="button" id="btn-reset-purify" class="btn btn-subtle">すべて戻す</button>
-            <button type="button" class="btn btn-subtle" data-goto="share">共有画面へ</button>
+            <button type="button" id="btn-bell-primary" class="btn btn-primary btn-bell-primary">鐘を撞いて1件払う</button>
+            <div class="purify-sub-controls">
+              <button type="button" id="btn-purify-all" class="btn btn-subtle">残りを一括浄化</button>
+              <button type="button" id="btn-undo" class="btn btn-subtle" disabled>1件戻す</button>
+              <button type="button" id="btn-reset-purify" class="btn btn-subtle">すべて戻す</button>
+              <button type="button" class="btn btn-subtle" data-goto="share">共有画面へ</button>
+            </div>
           </div>
         </div>
       </div>
