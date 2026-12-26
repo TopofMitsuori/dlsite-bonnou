@@ -222,6 +222,9 @@ function parsePlainOrCsv(rawText) {
     if (i === 0 && headerLike.test(line)) {
       continue;
     }
+    if (DLSITE_NOISE_LINES.has(line) || /^\d+\s*件中\s*\d+/.test(line)) {
+      continue;
+    }
 
     // TSV または CSV 形式を優先判定
     const hasTab = line.includes("\t");
@@ -406,16 +409,143 @@ function parseDlsiteCopiedPage(rawText) {
   return items.length > 0 ? items : null;
 }
 
+const DLSITE_NOISE_LINES = new Set([
+  "作品",
+  "並び替え",
+  "アプリで開く",
+  "DL",
+  "視聴",
+  "プレイ",
+  "ブラウザ視聴",
+  "ダウンロード",
+  "評価",
+  "評価する",
+  "レビュー",
+  "投稿する",
+  "アフィリエイトリンク作成",
+  "リンク作成",
+  "クレジットカード",
+  "前払い",
+  "コンビニ",
+  "ポイント",
+  "PayPay",
+  "atone",
+  "paidy",
+]);
+
+function cleanMobileGenre(raw) {
+  let g = sanitizeTitle(raw);
+  g = g.replace(/^(全年齢|R-15|R15|R-18|R18|18禁|成年)/, "");
+  g = g.replace(/(ブラウザ専用|PC専用|スマホ専用)$/, "");
+  return g.trim();
+}
+
+function parseDlsiteMobilePage(rawText) {
+  // スマホ版: 「価格円/ 支払い方法」「購入日: YYYY/MM/DD HH:MM」の並びをアンカーに抽出
+  if (!/購入日[：:]\s*\d{4}[\/年.\-]\d{1,2}[\/月.\-]\d{1,2}/.test(rawText)) {
+    return null;
+  }
+
+  const lines = rawText.split(/\r?\n/).map((l) => l.trim());
+  const items = [];
+  let buf = [];
+
+  const flushRecord = (recordLines, date, time) => {
+    // 末尾のページ件数表示や先頭ノイズを除外
+    const cleaned = recordLines.filter((l) => {
+      if (!l) return false;
+      if (DLSITE_NOISE_LINES.has(l)) return false;
+      if (/^\d+\s*件中\s*\d+/.test(l)) return false;
+      return true;
+    });
+    if (cleaned.length === 0) return;
+
+    // 価格行「1,078円/ クレジットカード」「0円/ -」「0円/ 前払い」等を検出（支払い方法は捨てる）
+    let priceIdx = -1;
+    let price = 0;
+    for (let i = 0; i < cleaned.length; i++) {
+      const pm = cleaned[i].match(/^([\d,]+)\s*円(?:\s*[/／].*)?$/);
+      if (pm) {
+        priceIdx = i;
+        price = normalizePrice(pm[1]);
+        break;
+      }
+    }
+
+    const headLines = priceIdx >= 0 ? cleaned.slice(0, priceIdx) : cleaned;
+    const tailLines = priceIdx >= 0 ? cleaned.slice(priceIdx + 1) : [];
+    if (headLines.length === 0) return;
+
+    let title = "";
+    let circle = "";
+    const first = headLines[0];
+    const splitRes = splitTitleAndCircle(first);
+    if (splitRes) {
+      title = sanitizeTitle(splitRes.title);
+      circle = sanitizeTitle(splitRes.circle);
+    } else {
+      title = sanitizeTitle(first);
+    }
+
+    for (let j = 1; j < headLines.length; j++) {
+      const ln = headLines[j];
+      if (!ln || ln === title || ln === circle) continue;
+      if (!circle) circle = sanitizeTitle(ln);
+    }
+
+    let genre = "";
+    for (const ln of tailLines) {
+      if (!ln) continue;
+      const g = cleanMobileGenre(ln);
+      if (g) {
+        genre = g;
+        break;
+      }
+    }
+
+    if (!title || DLSITE_NOISE_LINES.has(title)) return;
+    items.push(
+      normalizeItem(
+        { date, time, title, circle, genre, price, code: extractWorkCode(recordLines.join(" ")) },
+        items.length
+      )
+    );
+  };
+
+  for (const line of lines) {
+    const dm = line.match(/^購入日[：:]\s*(\d{4}[\/年.\-]\d{1,2}[\/月.\-]\d{1,2})(?:[ \t]+(\d{1,2}:\d{2}))?$/);
+    if (dm) {
+      const date = normalizeDate(dm[1]);
+      const time = dm[2] || "";
+      flushRecord(buf, date, time);
+      buf = [];
+      continue;
+    }
+    if (!line || DLSITE_NOISE_LINES.has(line) || /^\d+\s*件中\s*\d+/.test(line)) {
+      continue;
+    }
+    buf.push(line);
+  }
+
+  return items.length > 0 ? items : null;
+}
+
 export function parsePurchaseData(rawText) {
   const trimmed = String(rawText ?? "").trim();
   if (!trimmed) {
     return { items: [], format: "empty", error: "入力が空です。" };
   }
 
-  // 0. DLsite 購入履歴ページ全選択コピペ形式を最優先で解析
+  // 0a. DLsite 購入履歴ページ全選択コピペ形式（PC版）を最優先で解析
   const dlsiteCopied = parseDlsiteCopiedPage(trimmed);
   if (dlsiteCopied && dlsiteCopied.length > 0) {
-    return { items: dlsiteCopied, format: "DLsite購入履歴ページ" };
+    return { items: dlsiteCopied, format: "DLsite購入履歴ページ（PC）" };
+  }
+
+  // 0b. DLsite 購入履歴コピペ形式（スマホ版）を解析
+  const dlsiteMobile = parseDlsiteMobilePage(trimmed);
+  if (dlsiteMobile && dlsiteMobile.length > 0) {
+    return { items: dlsiteMobile, format: "DLsite購入履歴（スマホ）" };
   }
 
   // 1. JSON 試行
