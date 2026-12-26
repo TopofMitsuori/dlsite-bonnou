@@ -112,7 +112,7 @@ export function buildTweetText(stats, options) {
   const { amountMode, titleMode, customNote, siteUrl } = options;
 
   const headerLines = [];
-  headerLines.push(`【煩悩除夜 ${stats.yearLabel}結果証】`);
+  headerLines.push(`【DL煩悩除夜の鐘 ${stats.yearLabel}結果証】`);
   const actionWord = options.scope === "all" ? "奉納した煩悩" : "浄化した煩悩";
   headerLines.push(`${actionWord}: ${stats.count}件`);
 
@@ -129,7 +129,7 @@ export function buildTweetText(stats, options) {
 
   const rankLine = `称号: ${stats.rank.title}`;
 
-  const footerLines = ["#煩悩除夜 #DLsite"];
+  const footerLines = ["#DL煩悩除夜の鐘"];
   if (siteUrl && isSafeHttpUrl(siteUrl.trim())) {
     footerLines.push(siteUrl.trim());
   }
@@ -238,11 +238,11 @@ export function renderShareCard(canvas, stats, options) {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#a69986";
   ctx.font = '500 22px "Noto Sans JP", sans-serif';
-  ctx.fillText(`DLsite ${stats.yearLabel}`, 84, 96);
+  ctx.fillText(`${stats.yearLabel} 結果証（非公式）`, 84, 96);
 
   ctx.fillStyle = "#f0e8d8";
-  ctx.font = '800 58px "Shippori Mincho", "Yu Mincho", serif';
-  ctx.fillText("煩悩除夜", 84, 162);
+  ctx.font = '800 54px "Shippori Mincho", "Yu Mincho", serif';
+  ctx.fillText("DL煩悩除夜の鐘", 84, 162, W - 260);
 
   // 右上の朱印
   const sealChar = stats.allCount > 0 && stats.allPurified >= stats.allCount ? "満" : "浄";
@@ -324,5 +324,5 @@ export function renderShareCard(canvas, stats, options) {
   ctx.textAlign = "right";
   ctx.fillStyle = "#a69986";
   ctx.font = '500 20px "Noto Sans JP", sans-serif';
-  ctx.fillText("#煩悩除夜 #DLsite", W - 84, 558);
+  ctx.fillText("#DL煩悩除夜の鐘", W - 84, 558);
 }
