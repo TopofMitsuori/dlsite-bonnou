@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
-  <meta name="description" content="DLsiteの購入履歴を取り込み、除夜の鐘と燃焼演出で煩悩として浄化し、件数や金額をXへ共有できるブラウザ完結型サイトです。" />
-  <title>煩悩除夜</title>
+  <meta name="description" content="購入した作品を除夜の鐘と燃焼演出で煩悩として浄化し、件数や金額をXへ共有できる非公式・ブラウザ完結型サイトです。DLsiteとは無関係です。" />
+  <title>DL煩悩除夜の鐘</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -20,8 +20,8 @@
   <header class="site-header">
     <div class="header-inner">
       <a href="#import" class="brand" data-goto="import">
-        <span class="brand-seal" aria-hidden="true">煩</span>
-        <span class="brand-title">煩悩除夜</span>
+        <span class="brand-seal" aria-hidden="true">鐘</span>
+        <span class="brand-title">DL煩悩除夜の鐘</span>
       </a>
 
       <nav class="step-nav" aria-label="画面切り替え">
@@ -49,7 +49,10 @@
     <!-- 取り込み -->
     <section id="view-import" class="view is-active" aria-labelledby="import-heading">
       <div class="section-intro">
-        <h1 id="import-heading" class="page-title">DLsite購入履歴を煩悩として払う</h1>
+        <div>
+          <h1 id="import-heading" class="page-title">購入履歴を煩悩として払う</h1>
+          <p class="unofficial-note">※本サイトは非公式の個人ツールであり、DLsite（株式会社エイシス）とは一切関係ありません。</p>
+        </div>
         <div class="intro-actions">
           <button type="button" id="btn-load-demo" class="btn btn-subtle">デモを試す</button>
           <button type="button" id="btn-go-purify-from-import" class="btn btn-subtle hidden">浄化画面へ</button>
@@ -76,10 +79,16 @@
 
         <div class="tab-panel is-active" data-panel="paste">
           <ol class="guide-steps">
-            <li><a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">購入履歴（maniax）</a> または <a href="https://www.dlsite.com/home/mypage/userbuy" target="_blank" rel="noopener noreferrer">全年齢（home）</a> を開いて対象月を表示</li>
+            <li><a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">購入履歴（maniax）</a> または <a href="https://www.dlsite.com/home/mypage/userbuy" target="_blank" rel="noopener noreferrer">全年齢（home）</a> を開き、下の「絞り込み」で対象作品を「すべて」、購入月を1年分（例: 2026年1月〜12月）または対象月に設定して［表示］を押す</li>
             <li><code>Ctrl + A</code> → <code>Ctrl + C</code> でページ全体をコピー</li>
-            <li>下の欄に貼り付けて読み込む</li>
+            <li>下の欄に貼り付けて読み込む（月ごとに複数回貼る場合は「現在のリストに追記」をチェック）</li>
           </ol>
+          <figure class="guide-figure">
+            <img src="./assets/dlsite-filter-guide.png" alt="購入履歴ページの絞り込み欄。対象作品、購入月、並び順、表示ボタンが並んでいる画面" class="guide-image" />
+            <figcaption class="guide-caption">
+              画像出典: <a href="https://www.dlsite.com/maniax/mypage/userbuy" target="_blank" rel="noopener noreferrer">https://www.dlsite.com/maniax/mypage/userbuy</a>
+            </figcaption>
+          </figure>
           <textarea
             id="paste-input"
             class="text-area"
@@ -306,7 +315,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>購入データは外部へ送信されず、現在のタブ内（sessionStorage）でのみ保持されます。演出上の消去であり、実際のDLsite購入履歴には影響しません。本サイトは非公式ツールであり、DLsite（株式会社エイシス）とは無関係です。</p>
+    <p>DL煩悩除夜の鐘は非公式ツールであり、DLsite（株式会社エイシス）とは一切関係ありません。購入データは外部へ送信されず、現在のタブ内（sessionStorage）でのみ保持され、実際の購入履歴には影響しません。</p>
   </footer>
 
   <script type="module" src="./js/app.js"></script>
