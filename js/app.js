@@ -51,7 +51,33 @@ let storageWarned = false;
 const purifyTimers = new Map();
 const inFlightPurifyIds = new Set();
 
+let autoShareTimer = null;
+
+function cancelAutoShareTimer() {
+  if (autoShareTimer) {
+    clearTimeout(autoShareTimer);
+    autoShareTimer = null;
+  }
+}
+
+function scheduleAutoShareIfComplete() {
+  cancelAutoShareTimer();
+  const s = getStats();
+  if (state.view !== "purify" || s.totalCount === 0 || s.pendingCount > 0) {
+    return;
+  }
+  autoShareTimer = setTimeout(() => {
+    autoShareTimer = null;
+    const latest = getStats();
+    if (state.view === "purify" && latest.totalCount > 0 && latest.pendingCount === 0) {
+      switchView("share");
+      showToast("すべての煩悩を払い終えました。結果証を共有できます。");
+    }
+  }, 900);
+}
+
 function clearPendingPurifyTimers() {
+  cancelAutoShareTimer();
   for (const timer of purifyTimers.values()) {
     clearTimeout(timer);
   }
@@ -167,6 +193,7 @@ function getFilteredSortedItems() {
 }
 
 function switchView(viewName, updateHash = true) {
+  cancelAutoShareTimer();
   const valid = ["import", "purify", "share"].includes(viewName) ? viewName : "import";
   state.view = valid;
   document.querySelectorAll(".view").forEach((el) => {
@@ -368,6 +395,7 @@ function purifyItem(id, cardEl = null, options = {}) {
     if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
     saveState();
     refreshAll();
+    scheduleAutoShareIfComplete();
   };
 
   if (cardEl) {
@@ -465,9 +493,11 @@ async function purifyAllItems() {
   saveState();
   refreshAll();
   showToast(`一括大浄化完了: ${queue.length}件の煩悩を灰へ還しました`);
+  scheduleAutoShareIfComplete();
 }
 
 function undoLast() {
+  cancelAutoShareTimer();
   while (state.undoStack.length > 0) {
     const id = state.undoStack.pop();
     const item = state.items.find((it) => it.id === id && it.purified);
