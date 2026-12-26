@@ -314,6 +314,32 @@ code {
   line-height: 1.3;
 }
 
+.unofficial-note {
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.guide-figure {
+  margin: 0 0 16px;
+}
+
+.guide-image {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+.guide-caption {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+
 .intro-actions {
   display: flex;
   align-items: center;
