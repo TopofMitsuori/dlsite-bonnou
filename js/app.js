@@ -15,7 +15,7 @@ import {
   formatYen,
   judgeBonnouRank,
   renderShareCard,
-} from "./share.js";
+} from "./share.js?v=20261227b";
 
 const STORAGE_KEY = "dlsite_bonnou_session_v1";
 const MAX_INPUT_CHARS = 5 * 1024 * 1024;
