@@ -4,7 +4,7 @@ import {
   getDemoItems,
   normalizeItem,
   parsePurchaseData,
-} from "./parser.js";
+} from "./parser.js?v=20261227g";
 import { sound } from "./sound.js";
 import { EffectsEngine } from "./effects.js";
 import {
