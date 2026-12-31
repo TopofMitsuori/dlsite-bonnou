@@ -31,8 +31,8 @@ export function judgeBonnouRank(count, amount) {
   return { title: "ほぼ悟りの境地", desc: "極めて清らかな購買記録" };
 }
 
-// 宣伝ツイートを投稿後、ここにURL（例: "https://x.com/user/status/1234567890"）を設定すると全ユーザーに反映されます
-export const DEFAULT_QUOTE_TWEET_URL = "";
+// 宣伝ポスト（引用 / RT 対象のデフォルトURL）
+export const DEFAULT_QUOTE_TWEET_URL = "https://x.com/mi_tomo_11_8/status/2138563010356826446";
 
 export function isSafeHttpUrl(url) {
   if (!url) return false;
