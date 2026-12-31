@@ -1156,12 +1156,6 @@ summary {
   height: 44px;
 }
 
-.share-top-sub {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .share-layout {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
@@ -1664,19 +1658,6 @@ summary {
     height: 48px;
     padding: 0 10px;
     font-size: 0.88rem;
-  }
-
-  .share-top-sub {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .share-top-sub .btn {
-    flex: 1;
-    min-width: 104px;
-    padding: 0 8px;
-    font-size: 0.84rem;
   }
 
   .share-layout {
