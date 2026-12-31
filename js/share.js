@@ -31,6 +31,9 @@ export function judgeBonnouRank(count, amount) {
   return { title: "ほぼ悟りの境地", desc: "極めて清らかな購買記録" };
 }
 
+// 宣伝ツイートを投稿後、ここにURL（例: "https://x.com/user/status/1234567890"）を設定すると全ユーザーに反映されます
+export const DEFAULT_QUOTE_TWEET_URL = "";
+
 export function isSafeHttpUrl(url) {
   if (!url) return false;
   try {
@@ -39,6 +42,40 @@ export function isSafeHttpUrl(url) {
   } catch {
     return false;
   }
+}
+
+export function extractTweetId(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s) return "";
+  if (/^\d{10,22}$/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    const host = u.hostname.toLowerCase();
+    if (host !== "x.com" && host !== "www.x.com" && host !== "twitter.com" && host !== "www.twitter.com" && host !== "mobile.twitter.com") {
+      return "";
+    }
+    const m = u.pathname.match(/\/status\/(\d{10,22})/);
+    return m ? m[1] : "";
+  } catch {
+    return "";
+  }
+}
+
+export function normalizeTweetUrl(raw) {
+  const id = extractTweetId(raw);
+  if (!id) return "";
+  const s = String(raw ?? "").trim();
+  try {
+    const u = new URL(s);
+    const host = u.hostname.toLowerCase();
+    if (host === "x.com" || host === "www.x.com" || host === "twitter.com" || host === "www.twitter.com" || host === "mobile.twitter.com") {
+      const m = u.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{10,22})/);
+      if (m) return `https://x.com/${m[1]}/status/${m[2]}`;
+    }
+  } catch {
+    // 数字IDのみの場合は i/status/<id> 形式へ正規化
+  }
+  return `https://x.com/i/status/${id}`;
 }
 
 // X の簡易加重文字数カウント（ASCII=1, それ以外=2, URL=23）
@@ -108,8 +145,10 @@ function truncateByWeight(str, maxWeight) {
 }
 
 export function buildTweetText(stats, options) {
-  const LIMIT = 280;
-  const { amountMode, titleMode, customNote, siteUrl } = options;
+  const { amountMode, titleMode, customNote, siteUrl, quoteTweetUrl } = options;
+  // 引用URLをintentの url= パラメータで付ける場合、そのURL分（23ウェイト+改行1）を差し引く
+  const hasQuoteUrl = Boolean(normalizeTweetUrl(quoteTweetUrl));
+  const LIMIT = hasQuoteUrl ? 280 - 24 : 280;
 
   const headerLines = [];
   headerLines.push(`【DL煩悩除夜の鐘 ${stats.yearLabel}結果証】`);
@@ -211,10 +250,20 @@ export function buildTweetText(stats, options) {
   return assemble(true, []);
 }
 
-export function buildTwitterIntentUrl(text) {
+export function buildTwitterIntentUrl(text, quoteTweetUrl = "") {
   const base = "https://x.com/intent/tweet";
   const params = new URLSearchParams({ text });
+  const normalizedQuote = normalizeTweetUrl(quoteTweetUrl);
+  if (normalizedQuote) {
+    params.set("url", normalizedQuote);
+  }
   return `${base}?${params.toString()}`;
+}
+
+export function buildRetweetIntentUrl(quoteTweetUrl = "") {
+  const id = extractTweetId(quoteTweetUrl);
+  if (!id) return "";
+  return `https://x.com/intent/retweet?tweet_id=${encodeURIComponent(id)}`;
 }
 
 // 1200x630 の結果証カードを Canvas に描画（ゴシック・ダーク色味）
