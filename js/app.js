@@ -8,14 +8,17 @@ import {
 import { sound } from "./sound.js?v=20261231e";
 import { EffectsEngine } from "./effects.js?v=20261231e";
 import {
+  DEFAULT_QUOTE_TWEET_URL,
+  buildRetweetIntentUrl,
   buildShareStats,
   buildTweetText,
   buildTwitterIntentUrl,
   countTwitterWeight,
   formatYen,
   judgeBonnouRank,
+  normalizeTweetUrl,
   renderShareCard,
-} from "./share.js?v=20261231e";
+} from "./share.js?v=20261231f";
 
 const STORAGE_KEY = "dlsite_bonnou_session_v1";
 const MAX_INPUT_CHARS = 5 * 1024 * 1024;
@@ -41,6 +44,7 @@ const state = {
     titleMode: "none",
     customNote: "",
     siteUrl: "",
+    quoteTweetUrl: DEFAULT_QUOTE_TWEET_URL,
   },
   tweetManuallyEdited: false,
 };
@@ -222,6 +226,7 @@ function loadState() {
       if (VALID_TITLE_MODES.has(data.share.titleMode)) state.share.titleMode = data.share.titleMode;
       if (typeof data.share.customNote === "string") state.share.customNote = data.share.customNote.slice(0, 40);
       if (typeof data.share.siteUrl === "string") state.share.siteUrl = data.share.siteUrl.slice(0, 300);
+      if (typeof data.share.quoteTweetUrl === "string") state.share.quoteTweetUrl = data.share.quoteTweetUrl.slice(0, 300);
     }
   } catch {
     // 破損データは無視
@@ -859,17 +864,32 @@ function syncShareInputsFromState() {
   $("share-title-mode").value = state.share.titleMode;
   $("share-custom-note").value = state.share.customNote;
   $("share-site-url").value = state.share.siteUrl;
+  $("share-quote-url").value = state.share.quoteTweetUrl;
 }
 
 function updateTweetControlsFromText(text) {
-  const weight = countTwitterWeight(text);
+  const quoteUrl = normalizeTweetUrl(state.share.quoteTweetUrl);
+  const weight = countTwitterWeight(text) + (quoteUrl ? 24 : 0);
   const countEl = $("tweet-char-count");
   countEl.textContent = `${weight} / 280`;
   const isOver = weight > 280;
   countEl.classList.toggle("is-over", isOver);
   const warnEl = $("tweet-limit-warning");
   if (warnEl) warnEl.classList.toggle("hidden", !isOver);
-  $("btn-share-x").href = buildTwitterIntentUrl(text);
+
+  $("btn-share-x").href = buildTwitterIntentUrl(text, quoteUrl);
+  $("btn-share-x-label").textContent = quoteUrl ? "Xで引用ポスト" : "Xに投稿";
+
+  const rtBtn = $("btn-retweet-origin");
+  const rtUrl = buildRetweetIntentUrl(quoteUrl);
+  if (rtBtn) {
+    if (rtUrl) {
+      rtBtn.href = rtUrl;
+      rtBtn.classList.remove("hidden");
+    } else {
+      rtBtn.classList.add("hidden");
+    }
+  }
 }
 
 function updateShareView() {
@@ -1111,6 +1131,7 @@ function bindEvents() {
     state.share.titleMode = $("share-title-mode").value;
     state.share.customNote = $("share-custom-note").value;
     state.share.siteUrl = $("share-site-url").value;
+    state.share.quoteTweetUrl = $("share-quote-url").value;
     state.tweetManuallyEdited = false;
     saveState();
     updateShareView();
@@ -1121,6 +1142,7 @@ function bindEvents() {
     "share-title-mode",
     "share-custom-note",
     "share-site-url",
+    "share-quote-url",
   ].forEach((id) => {
     $(id).addEventListener("input", onShareConfigChange);
     $(id).addEventListener("change", onShareConfigChange);
@@ -1133,6 +1155,35 @@ function bindEvents() {
 
   $("btn-copy-tweet").addEventListener("click", () => {
     copyText($("tweet-text").value, "投稿文をコピーしました");
+  });
+
+  $("btn-share-with-image").addEventListener("click", () => {
+    const canvas = $("share-canvas");
+    if (!navigator.share) {
+      showToast("お使いの環境は画像直接共有に非対応です。「画像を保存」または「画像をコピー」をご利用ください。");
+      return;
+    }
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], "bonnou-result.png", { type: "image/png" });
+      const quoteUrl = normalizeTweetUrl(state.share.quoteTweetUrl);
+      const rawText = $("tweet-text").value;
+      const shareData = {
+        files: [file],
+        text: quoteUrl ? `${rawText}\n${quoteUrl}` : rawText,
+      };
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+        showToast("このブラウザでは画像ファイルの直接共有に非対応です。「画像を保存」をご利用ください。");
+        return;
+      }
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          showToast("共有に失敗しました。「画像を保存」または「画像をコピー」をご利用ください。");
+        }
+      }
+    }, "image/png");
   });
 
   $("btn-download-card").addEventListener("click", () => {
