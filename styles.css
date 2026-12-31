@@ -1140,10 +1140,20 @@ summary {
   margin-bottom: 16px;
 }
 
+.share-top-primary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .btn-share-top {
   height: 44px;
   padding: 0 24px;
   font-size: 0.96rem;
+}
+
+.btn-share-img {
+  height: 44px;
 }
 
 .share-top-sub {
@@ -1193,7 +1203,8 @@ summary {
 }
 
 .config-grid .field:nth-child(4),
-.config-grid .field:nth-child(5) {
+.config-grid .field:nth-child(5),
+.config-grid .field:nth-child(6) {
   grid-column: span 2;
 }
 
@@ -1641,16 +1652,31 @@ summary {
     margin-bottom: 12px;
   }
 
-  .btn-share-top {
+  .share-top-primary {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-share-top,
+  .btn-share-img {
     width: 100%;
     height: 48px;
-    font-size: 1rem;
+    padding: 0 12px;
+    font-size: 0.94rem;
   }
 
   .share-top-sub {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .share-top-sub .btn {
+    flex: 1;
+    min-width: 104px;
+    padding: 0 8px;
+    font-size: 0.84rem;
   }
 
   .share-layout {
@@ -1670,7 +1696,8 @@ summary {
   }
 
   .config-grid .field:nth-child(4),
-  .config-grid .field:nth-child(5) {
+  .config-grid .field:nth-child(5),
+  .config-grid .field:nth-child(6) {
     grid-column: span 1;
   }
 
