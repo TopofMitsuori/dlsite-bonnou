@@ -91,12 +91,21 @@ export class EffectsEngine {
     }
   }
 
-  spawnBellRingBurst() {
+  spawnBellRingBurst(point = null) {
     if (this.prefersReduced) return;
-    const bell = document.getElementById("btn-strike-bell");
-    const rect = bell ? bell.getBoundingClientRect() : null;
-    const cx = rect ? rect.left + rect.width / 2 : this.width / 2;
-    const cy = rect ? rect.top + rect.height * 0.48 : this.height * 0.35;
+    let cx = this.width / 2;
+    let cy = this.height * 0.42;
+    if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      cx = point.x;
+      cy = point.y;
+    } else {
+      const bell = document.getElementById("btn-strike-bell");
+      const rect = bell ? bell.getBoundingClientRect() : null;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        cx = rect.left + rect.width / 2;
+        cy = rect.top + rect.height * 0.48;
+      }
+    }
 
     for (let i = 0; i < 36; i++) {
       const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.12;
