@@ -260,12 +260,6 @@ export function buildTwitterIntentUrl(text, quoteTweetUrl = "") {
   return `${base}?${params.toString()}`;
 }
 
-export function buildRetweetIntentUrl(quoteTweetUrl = "") {
-  const id = extractTweetId(quoteTweetUrl);
-  if (!id) return "";
-  return `https://x.com/intent/retweet?tweet_id=${encodeURIComponent(id)}`;
-}
-
 // 1200x630 の結果証カードを Canvas に描画（ゴシック・ダーク色味）
 export function renderShareCard(canvas, stats, options) {
   const ctx = canvas.getContext("2d");
