@@ -217,7 +217,7 @@ export function buildTwitterIntentUrl(text) {
   return `${base}?${params.toString()}`;
 }
 
-// 1200x630 の結果証カードを Canvas に描画（ゴシック・紙とインクの集計票スタイル）
+// 1200x630 の結果証カードを Canvas に描画（ゴシック・ダーク色味）
 export function renderShareCard(canvas, stats, options) {
   const ctx = canvas.getContext("2d");
   const W = 1200;
@@ -227,23 +227,23 @@ export function renderShareCard(canvas, stats, options) {
 
   const font = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
 
-  // 白い紙ベース
-  ctx.fillStyle = "#ffffff";
+  // 背景（ソリッド漆黒）
+  ctx.fillStyle = "#120e0b";
   ctx.fillRect(0, 0, W, H);
 
-  // 上下に極細の実線枠（シンプルな印刷物風）
-  ctx.strokeStyle = "#1a1a1a";
-  ctx.lineWidth = 3;
+  // 細い実線枠
+  ctx.strokeStyle = "rgba(240, 232, 216, 0.24)";
+  ctx.lineWidth = 2;
   ctx.strokeRect(36, 36, W - 72, H - 72);
 
   // ヘッダー
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#5c5c5c";
+  ctx.fillStyle = "#a69986";
   ctx.font = `500 22px ${font}`;
   ctx.fillText(`${stats.yearLabel} 集計（非公式）`, 84, 102);
 
-  ctx.fillStyle = "#1a1a1a";
+  ctx.fillStyle = "#f0e8d8";
   ctx.font = `900 50px ${font}`;
   ctx.fillText("DL煩悩除夜の鐘", 84, 162, W - 280);
 
@@ -252,12 +252,12 @@ export function renderShareCard(canvas, stats, options) {
   ctx.save();
   ctx.translate(W - 134, 128);
   ctx.rotate(-0.1);
-  ctx.strokeStyle = "#b53324";
+  ctx.strokeStyle = "#c4392b";
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(0, 0, 44, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = "#b53324";
+  ctx.fillStyle = "#c4392b";
   ctx.font = `900 46px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -265,8 +265,8 @@ export function renderShareCard(canvas, stats, options) {
   ctx.restore();
 
   // 区切り線
-  ctx.strokeStyle = "#d6d3cb";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(240, 232, 216, 0.14)";
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(84, 210);
   ctx.lineTo(W - 84, 210);
@@ -275,22 +275,22 @@ export function renderShareCard(canvas, stats, options) {
   // 左カラム: 件数
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#5c5c5c";
+  ctx.fillStyle = "#a69986";
   ctx.font = `500 22px ${font}`;
   ctx.fillText(options.scope === "all" ? "対象件数" : "浄化件数", 84, 272);
 
-  ctx.fillStyle = "#1a1a1a";
+  ctx.fillStyle = "#f0e8d8";
   ctx.font = `900 108px ${font}`;
   const countStr = String(stats.count);
   ctx.fillText(countStr, 84, 386);
   const countW = ctx.measureText(countStr).width;
-  ctx.fillStyle = "#5c5c5c";
+  ctx.fillStyle = "#a69986";
   ctx.font = `700 32px ${font}`;
   ctx.fillText("件", 84 + countW + 10, 380);
 
   // 右カラム: 金額
   const col2X = 480;
-  ctx.fillStyle = "#5c5c5c";
+  ctx.fillStyle = "#a69986";
   ctx.font = `500 22px ${font}`;
   ctx.fillText("総額", col2X, 272);
 
@@ -301,35 +301,35 @@ export function renderShareCard(canvas, stats, options) {
         ? formatRoundedYen(stats.amount)
         : "非表示";
 
-  ctx.fillStyle = options.amountMode === "hidden" ? "#787878" : "#b53324";
+  ctx.fillStyle = options.amountMode === "hidden" ? "#7a6f60" : "#c8a45c";
   ctx.font = `900 84px ${font}`;
   ctx.fillText(amountDisplay, col2X, 378, W - col2X - 84);
 
   // 下段区切り線
-  ctx.strokeStyle = "#d6d3cb";
+  ctx.strokeStyle = "rgba(240, 232, 216, 0.14)";
   ctx.beginPath();
   ctx.moveTo(84, 438);
   ctx.lineTo(W - 84, 438);
   ctx.stroke();
 
   // 称号
-  ctx.fillStyle = "#5c5c5c";
+  ctx.fillStyle = "#a69986";
   ctx.font = `500 18px ${font}`;
   ctx.fillText("称号", 84, 482);
 
-  ctx.fillStyle = "#1a1a1a";
+  ctx.fillStyle = "#f0e8d8";
   ctx.font = `900 38px ${font}`;
   ctx.fillText(stats.rank.title, 84, 530, W - 360);
 
   if (options.customNote && options.customNote.trim()) {
-    ctx.fillStyle = "#5c5c5c";
+    ctx.fillStyle = "#a69986";
     ctx.font = `400 20px ${font}`;
     ctx.fillText(options.customNote.trim(), 84, 566, W - 360);
   }
 
   // 右下ハッシュタグ
   ctx.textAlign = "right";
-  ctx.fillStyle = "#5c5c5c";
+  ctx.fillStyle = "#a69986";
   ctx.font = `700 20px ${font}`;
   ctx.fillText("#DL煩悩除夜の鐘", W - 84, 558);
 }
