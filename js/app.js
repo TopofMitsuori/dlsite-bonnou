@@ -18,7 +18,7 @@ import {
   judgeBonnouRank,
   normalizeTweetUrl,
   renderShareCard,
-} from "./share.js?v=20261231f";
+} from "./share.js?v=20261231h";
 
 const STORAGE_KEY = "dlsite_bonnou_session_v1";
 const MAX_INPUT_CHARS = 5 * 1024 * 1024;
@@ -226,7 +226,9 @@ function loadState() {
       if (VALID_TITLE_MODES.has(data.share.titleMode)) state.share.titleMode = data.share.titleMode;
       if (typeof data.share.customNote === "string") state.share.customNote = data.share.customNote.slice(0, 40);
       if (typeof data.share.siteUrl === "string") state.share.siteUrl = data.share.siteUrl.slice(0, 300);
-      if (typeof data.share.quoteTweetUrl === "string") state.share.quoteTweetUrl = data.share.quoteTweetUrl.slice(0, 300);
+      if (typeof data.share.quoteTweetUrl === "string" && data.share.quoteTweetUrl.trim()) {
+        state.share.quoteTweetUrl = data.share.quoteTweetUrl.slice(0, 300);
+      }
     }
   } catch {
     // 破損データは無視
