@@ -4,9 +4,9 @@ import {
   getDemoItems,
   normalizeItem,
   parsePurchaseData,
-} from "./parser.js?v=20261227g";
-import { sound } from "./sound.js";
-import { EffectsEngine } from "./effects.js";
+} from "./parser.js?v=20261231a";
+import { sound } from "./sound.js?v=20261231a";
+import { EffectsEngine } from "./effects.js?v=20261231a";
 import {
   buildShareStats,
   buildTweetText,
@@ -15,7 +15,7 @@ import {
   formatYen,
   judgeBonnouRank,
   renderShareCard,
-} from "./share.js?v=20261227b";
+} from "./share.js?v=20261231a";
 
 const STORAGE_KEY = "dlsite_bonnou_session_v1";
 const MAX_INPUT_CHARS = 5 * 1024 * 1024;
@@ -52,6 +52,12 @@ const purifyTimers = new Map();
 const inFlightPurifyIds = new Set();
 
 let autoShareTimer = null;
+let overlayHideTimer = null;
+let overlayActiveCount = 0;
+const MAX_FLYERS = 10;
+const activeFlyers = new Set();
+const prefersReducedMotion =
+  window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
 
 function cancelAutoShareTimer() {
   if (autoShareTimer) {
@@ -76,6 +82,24 @@ function scheduleAutoShareIfComplete() {
   }, 900);
 }
 
+function hideBellOverlayImmediate() {
+  if (overlayHideTimer) {
+    clearTimeout(overlayHideTimer);
+    overlayHideTimer = null;
+  }
+  overlayActiveCount = 0;
+  const overlay = $("bell-stage-overlay");
+  if (overlay) overlay.classList.remove("is-active");
+}
+
+function clearFlyers() {
+  for (const el of activeFlyers) {
+    el.remove();
+  }
+  activeFlyers.clear();
+  hideBellOverlayImmediate();
+}
+
 function clearPendingPurifyTimers() {
   cancelAutoShareTimer();
   for (const timer of purifyTimers.values()) {
@@ -83,6 +107,63 @@ function clearPendingPurifyTimers() {
   }
   purifyTimers.clear();
   inFlightPurifyIds.clear();
+  clearFlyers();
+}
+
+function retainBellOverlay() {
+  if (overlayHideTimer) {
+    clearTimeout(overlayHideTimer);
+    overlayHideTimer = null;
+  }
+  overlayActiveCount += 1;
+  const overlay = $("bell-stage-overlay");
+  if (overlay) overlay.classList.add("is-active");
+}
+
+function releaseBellOverlay(delayMs = 280) {
+  overlayActiveCount = Math.max(0, overlayActiveCount - 1);
+  if (overlayActiveCount > 0) return;
+  if (overlayHideTimer) clearTimeout(overlayHideTimer);
+  overlayHideTimer = setTimeout(() => {
+    overlayHideTimer = null;
+    if (overlayActiveCount === 0) {
+      const overlay = $("bell-stage-overlay");
+      if (overlay) overlay.classList.remove("is-active");
+    }
+  }, delayMs);
+}
+
+function isBellVisibleInViewport() {
+  const bell = $("btn-strike-bell");
+  if (!bell) return false;
+  const rect = bell.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 && rect.top >= 48 && rect.bottom <= window.innerHeight - 24;
+}
+
+function getBellCenter(useOverlay) {
+  if (useOverlay) {
+    return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  }
+  const bell = $("btn-strike-bell");
+  const rect = bell ? bell.getBoundingClientRect() : null;
+  if (rect && rect.width > 0 && rect.height > 0) {
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.48 };
+  }
+  return { x: window.innerWidth / 2, y: window.innerHeight * 0.45 };
+}
+
+function updateMobileFabVisibility() {
+  const fab = $("mobile-fab-bell");
+  if (!fab) return;
+  const s = getStats();
+  if (state.view !== "purify" || s.pendingCount === 0 || state.isBatchPurifying) {
+    fab.classList.add("hidden");
+    return;
+  }
+  const primaryBtn = $("btn-bell-primary");
+  const rect = primaryBtn ? primaryBtn.getBoundingClientRect() : null;
+  const scrolledPast = rect ? rect.bottom < 56 : false;
+  fab.classList.toggle("hidden", !scrolledPast);
 }
 
 function $(id) {
@@ -211,6 +292,7 @@ function switchView(viewName, updateHash = true) {
   if (valid === "share") {
     updateShareView();
   }
+  updateMobileFabVisibility();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -264,6 +346,7 @@ function updateSummaryAndCounters() {
   } else {
     nirvana.classList.add("hidden");
   }
+  updateMobileFabVisibility();
 }
 
 function createOfudaCard(item) {
@@ -357,12 +440,169 @@ function refreshAll() {
   }
 }
 
-function animateBell() {
-  const bell = $("btn-strike-bell");
-  bell.classList.remove("is-ringing");
-  void bell.offsetWidth;
-  bell.classList.add("is-ringing");
-  effects?.spawnBellRingBurst();
+function animateBell(useOverlay = false, point = null) {
+  const bell = useOverlay ? $("overlay-bell-svg") : $("btn-strike-bell");
+  if (bell) {
+    bell.classList.remove("is-ringing");
+    void bell.offsetWidth;
+    bell.classList.add("is-ringing");
+  }
+  effects?.spawnBellRingBurst(point || getBellCenter(useOverlay));
+}
+
+function createOfudaFlyer(item, startRect) {
+  const layer = $("flyer-layer");
+  if (!layer) return null;
+  if (activeFlyers.size >= MAX_FLYERS) return null;
+
+  const flyer = document.createElement("div");
+  flyer.className = "ofuda-flyer";
+  const w = Math.min(240, Math.max(150, startRect ? startRect.width : 196));
+  const h = Math.min(200, Math.max(132, startRect ? startRect.height : 158));
+  flyer.style.width = `${w}px`;
+  flyer.style.height = `${h}px`;
+
+  const meta = document.createElement("div");
+  meta.className = "ofuda-meta";
+  const dateSpan = document.createElement("span");
+  const dateLabel = item.date ? item.date.replace(/-/g, "/") : "日付不明";
+  dateSpan.textContent = item.time ? `${dateLabel} ${item.time}` : dateLabel;
+  meta.appendChild(dateSpan);
+
+  const titleEl = document.createElement("p");
+  titleEl.className = "ofuda-title";
+  titleEl.textContent = item.title;
+
+  const footer = document.createElement("div");
+  footer.className = "ofuda-footer";
+  const priceEl = document.createElement("span");
+  priceEl.className = "ofuda-price";
+  priceEl.textContent = item.price > 0 ? formatYen(item.price) : "価格未設定";
+  footer.appendChild(priceEl);
+
+  const stampEl = document.createElement("div");
+  stampEl.className = "ofuda-stamp";
+  stampEl.textContent = item.stamp || "滅";
+
+  flyer.append(meta, titleEl, footer, stampEl);
+  layer.appendChild(flyer);
+  activeFlyers.add(flyer);
+  return { flyer, width: w, height: h };
+}
+
+function launchCardOntoBell(item, cardEl, options = {}) {
+  const {
+    forceOverlay = false,
+    withBell = true,
+    intensity = 1,
+    flightMs = 360,
+    burnMs = 540,
+    onImpact,
+  } = options;
+
+  const useOverlay = forceOverlay || !isBellVisibleInViewport();
+  if (prefersReducedMotion) {
+    if (withBell) sound.playBell(intensity);
+    sound.playBurn();
+    onImpact?.();
+    return Promise.resolve();
+  }
+
+  const startRect = cardEl ? cardEl.getBoundingClientRect() : null;
+  if (cardEl) cardEl.classList.add("is-launched");
+
+  if (useOverlay) retainBellOverlay();
+
+  const target = getBellCenter(useOverlay);
+  const flyerData = createOfudaFlyer(item, startRect);
+
+  if (!flyerData || typeof flyerData.flyer.animate !== "function") {
+    if (withBell) {
+      sound.playBell(intensity);
+      animateBell(useOverlay, target);
+    }
+    sound.playBurn();
+    effects?.spawnBurnBurst(
+      { left: target.x - 80, top: target.y - 70, width: 160, height: 140 },
+      intensity
+    );
+    if (flyerData?.flyer) {
+      activeFlyers.delete(flyerData.flyer);
+      flyerData.flyer.remove();
+    }
+    onImpact?.();
+    if (useOverlay) releaseBellOverlay(280);
+    return Promise.resolve();
+  }
+
+  const { flyer, width, height } = flyerData;
+  const startX = startRect
+    ? startRect.left + startRect.width / 2 - width / 2
+    : target.x - width / 2;
+  const startY = startRect
+    ? startRect.top + startRect.height / 2 - height / 2
+    : Math.min(window.innerHeight - 100, target.y + 180) - height / 2;
+  const endX = target.x - width / 2;
+  const endY = target.y - height / 2;
+  const tilt = (Math.random() - 0.5) * 14;
+
+  flyer.style.transform = `translate3d(${startX}px, ${startY}px, 0) scale(1) rotate(0deg)`;
+
+  return new Promise((resolve) => {
+    const flightAnim = flyer.animate(
+      [
+        {
+          transform: `translate3d(${startX}px, ${startY}px, 0) scale(1) rotate(0deg)`,
+          opacity: 1,
+        },
+        {
+          transform: `translate3d(${(startX + endX) / 2}px, ${Math.min(startY, endY) - 28}px, 0) scale(1.04) rotate(${tilt}deg)`,
+          opacity: 1,
+          offset: 0.55,
+        },
+        {
+          transform: `translate3d(${endX}px, ${endY}px, 0) scale(0.92) rotate(${tilt * 0.35}deg)`,
+          opacity: 1,
+        },
+      ],
+      {
+        duration: flightMs,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "forwards",
+      }
+    );
+
+    flightAnim.onfinish = () => {
+      // 鐘に重なった瞬間に鐘を鳴らし、朱印を押して燃え尽きる
+      const liveTarget = getBellCenter(useOverlay);
+      if (withBell) {
+        sound.playBell(intensity);
+        animateBell(useOverlay, liveTarget);
+      }
+      sound.playBurn();
+      effects?.spawnBurnBurst(
+        {
+          left: liveTarget.x - width / 2,
+          top: liveTarget.y - height / 2,
+          width,
+          height,
+        },
+        intensity
+      );
+      flyer.classList.add("is-burning");
+      onImpact?.();
+
+      const flyKey = `fly_${item.id}_${Math.random().toString(36).slice(2, 7)}`;
+      const cleanupTimer = setTimeout(() => {
+        purifyTimers.delete(flyKey);
+        activeFlyers.delete(flyer);
+        flyer.remove();
+        if (useOverlay) releaseBellOverlay(260);
+        resolve();
+      }, burnMs);
+      purifyTimers.set(flyKey, cleanupTimer);
+    };
+  });
 }
 
 function purifyItem(id, cardEl = null, options = {}) {
@@ -370,41 +610,32 @@ function purifyItem(id, cardEl = null, options = {}) {
   if (!item || item.purified || inFlightPurifyIds.has(id)) return;
 
   const { withBell = true, intensity = 1 } = options;
-  if (withBell) {
-    sound.playBell(intensity);
-    animateBell();
-  }
-  sound.playBurn();
+  inFlightPurifyIds.add(id);
 
-  const rect = cardEl ? cardEl.getBoundingClientRect() : null;
-  if (cardEl) {
-    cardEl.classList.add("is-burning");
-    effects?.spawnBurnBurst(rect, intensity);
-  } else {
-    effects?.spawnBurnBurst(null, intensity);
-  }
-
-  const finalize = () => {
-    purifyTimers.delete(id);
-    inFlightPurifyIds.delete(id);
-    const live = state.items.find((it) => it.id === id);
-    if (!live || live.purified) return;
-    live.purified = true;
-    live.purifiedAt = new Date().toISOString();
-    state.undoStack.push(live.id);
-    if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
-    saveState();
-    refreshAll();
-    scheduleAutoShareIfComplete();
-  };
-
-  if (cardEl) {
-    inFlightPurifyIds.add(id);
-    const timer = setTimeout(finalize, 520);
-    purifyTimers.set(id, timer);
-  } else {
-    finalize();
-  }
+  launchCardOntoBell(item, cardEl, {
+    forceOverlay: false,
+    withBell,
+    intensity,
+    flightMs: 360,
+    burnMs: 520,
+    onImpact: () => {
+      const finalize = () => {
+        purifyTimers.delete(id);
+        inFlightPurifyIds.delete(id);
+        const live = state.items.find((it) => it.id === id);
+        if (!live || live.purified) return;
+        live.purified = true;
+        live.purifiedAt = new Date().toISOString();
+        state.undoStack.push(live.id);
+        if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
+        saveState();
+        refreshAll();
+        scheduleAutoShareIfComplete();
+      };
+      const t = setTimeout(finalize, 260);
+      purifyTimers.set(id, t);
+    },
+  });
 }
 
 function restoreItem(id) {
@@ -461,11 +692,10 @@ async function purifyAllItems() {
 
   state.isBatchPurifying = true;
   updateSummaryAndCounters();
-  sound.playBell(1.25);
-  animateBell();
 
-  const maxAnimated = Math.min(queue.length, 10);
-  const stepMs = queue.length > 24 ? 140 : 210;
+  const maxAnimated = Math.min(queue.length, 8);
+  const stepMs = queue.length > 24 ? 130 : 185;
+  const pendingPromises = [];
 
   for (let i = 0; i < queue.length; i++) {
     const id = queue[i];
@@ -473,14 +703,19 @@ async function purifyAllItems() {
     if (!item || item.purified) continue;
 
     const cardEl = document.querySelector(`.ofuda-card[data-id="${CSS.escape(id)}"]`);
-    if (i < maxAnimated && cardEl) {
-      cardEl.classList.add("is-burning");
-      effects?.spawnBurnBurst(cardEl.getBoundingClientRect(), 0.72);
-      if (i % 3 === 0) sound.playBurn();
+    if (i < maxAnimated) {
+      const p = launchCardOntoBell(item, cardEl, {
+        forceOverlay: true,
+        withBell: i === 0 || i === Math.floor(maxAnimated / 2) || i === maxAnimated - 1,
+        intensity: i === maxAnimated - 1 ? 1.25 : 0.9,
+        flightMs: 300,
+        burnMs: 420,
+      });
+      pendingPromises.push(p);
       await new Promise((r) => setTimeout(r, stepMs));
     } else if (i === maxAnimated) {
       sound.playBell(1.1);
-      effects?.spawnBurnBurst(null, 1.3);
+      effects?.spawnBellRingBurst(getBellCenter(true));
     }
 
     item.purified = true;
@@ -489,6 +724,7 @@ async function purifyAllItems() {
     if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
   }
 
+  await Promise.all(pendingPromises);
   state.isBatchPurifying = false;
   saveState();
   refreshAll();
@@ -704,6 +940,27 @@ function bindEvents() {
   $("btn-go-purify-from-import").addEventListener("click", () => switchView("purify"));
 
   // テキスト / HTML 貼付解析
+  $("btn-paste-clipboard").addEventListener("click", async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+      showToast("お使いのブラウザでは自動貼り付け非対応です。下の欄を長押しして貼り付けてください。");
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) {
+        showToast("クリップボードが空です。");
+        return;
+      }
+      if (text.length > MAX_INPUT_CHARS) {
+        showToast("クリップボードの内容が大きすぎます（5MB以下にしてください）");
+        return;
+      }
+      $("paste-input").value = text;
+      showToast("貼り付けました。「読み込む」を押してください。");
+    } catch {
+      showToast("読み取りが許可されませんでした。下の欄を長押しして貼り付けてください。");
+    }
+  });
   $("btn-clear-paste").addEventListener("click", () => {
     $("paste-input").value = "";
   });
@@ -800,9 +1057,13 @@ function bindEvents() {
   // 浄化操作
   $("btn-strike-bell").addEventListener("click", strikeBellOnce);
   $("btn-bell-primary").addEventListener("click", strikeBellOnce);
+  $("mobile-fab-bell").addEventListener("click", strikeBellOnce);
   $("btn-purify-all").addEventListener("click", purifyAllItems);
   $("btn-undo").addEventListener("click", undoLast);
   $("btn-reset-purify").addEventListener("click", resetPurified);
+
+  window.addEventListener("scroll", updateMobileFabVisibility, { passive: true });
+  window.addEventListener("resize", updateMobileFabVisibility, { passive: true });
 
   // フィルタ & ソート
   document.querySelectorAll(".pill-btn").forEach((btn) => {
