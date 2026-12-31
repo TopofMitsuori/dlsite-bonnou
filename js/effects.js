@@ -35,19 +35,8 @@ export class EffectsEngine {
   }
 
   seedAmbient() {
+    // 常時浮遊する粒は出さず、燃焼時と鐘の瞬間だけパーティクルを出す
     this.ambient = [];
-    const count = 24;
-    for (let i = 0; i < count; i++) {
-      this.ambient.push({
-        x: Math.random() * this.width,
-        y: Math.random() * this.height,
-        r: 0.8 + Math.random() * 1.8,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: -0.18 - Math.random() * 0.35,
-        alpha: 0.1 + Math.random() * 0.28,
-        color: Math.random() > 0.35 ? "#e0a958" : "#df5f36",
-      });
-    }
   }
 
   spawnBurnBurst(rect, intensity = 1) {
@@ -60,16 +49,16 @@ export class EffectsEngine {
 
     for (let i = 0; i < count; i++) {
       const pick = Math.random();
-      let color = "#ff9d42";
+      let color = "#d4652f";
       let kind = "ember";
-      if (pick < 0.32) {
-        color = "#544942"; // 灰
+      if (pick < 0.42) {
+        color = "#5a5a5a"; // 灰
         kind = "ash";
-      } else if (pick < 0.55) {
-        color = "#e6c57b"; // 金粉
-        kind = "gold";
-      } else if (pick < 0.78) {
-        color = "#df4d36"; // 朱の炎
+      } else if (pick < 0.68) {
+        color = "#2b2b2b"; // 焦げカス
+        kind = "ash";
+      } else if (pick < 0.86) {
+        color = "#b53324"; // 朱の炎
       }
 
       this.particles.push({
@@ -120,7 +109,7 @@ export class EffectsEngine {
         vrot: 0,
         life: 0,
         maxLife: 42 + Math.random() * 24,
-        color: i % 3 === 0 ? "#df4d36" : "#e5c57e",
+        color: i % 3 === 0 ? "#b53324" : "#3a3a3a",
         kind: "gold",
       });
     }
