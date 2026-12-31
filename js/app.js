@@ -4,9 +4,9 @@ import {
   getDemoItems,
   normalizeItem,
   parsePurchaseData,
-} from "./parser.js?v=20261231c";
-import { sound } from "./sound.js?v=20261231c";
-import { EffectsEngine } from "./effects.js?v=20261231d";
+} from "./parser.js?v=20261231e";
+import { sound } from "./sound.js?v=20261231e";
+import { EffectsEngine } from "./effects.js?v=20261231e";
 import {
   buildShareStats,
   buildTweetText,
@@ -15,7 +15,7 @@ import {
   formatYen,
   judgeBonnouRank,
   renderShareCard,
-} from "./share.js?v=20261231c";
+} from "./share.js?v=20261231e";
 
 const STORAGE_KEY = "dlsite_bonnou_session_v1";
 const MAX_INPUT_CHARS = 5 * 1024 * 1024;
