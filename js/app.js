@@ -495,8 +495,10 @@ function launchCardOntoBell(item, cardEl, options = {}) {
     forceOverlay = false,
     withBell = true,
     intensity = 1,
-    flightMs = 360,
-    burnMs = 540,
+    flightMs = 480,
+    holdMs = 650,
+    burnMs = 950,
+    fastBurn = false,
     onImpact,
   } = options;
 
@@ -556,12 +558,12 @@ function launchCardOntoBell(item, cardEl, options = {}) {
           opacity: 1,
         },
         {
-          transform: `translate3d(${(startX + endX) / 2}px, ${Math.min(startY, endY) - 28}px, 0) scale(1.04) rotate(${tilt}deg)`,
+          transform: `translate3d(${(startX + endX) / 2}px, ${Math.min(startY, endY) - 28}px, 0) scale(1.06) rotate(${tilt}deg)`,
           opacity: 1,
           offset: 0.55,
         },
         {
-          transform: `translate3d(${endX}px, ${endY}px, 0) scale(0.92) rotate(${tilt * 0.35}deg)`,
+          transform: `translate3d(${endX}px, ${endY}px, 0) scale(1.05) rotate(${tilt * 0.15}deg)`,
           opacity: 1,
         },
       ],
@@ -573,34 +575,51 @@ function launchCardOntoBell(item, cardEl, options = {}) {
     );
 
     flightAnim.onfinish = () => {
-      // 鐘に重なった瞬間に鐘を鳴らし、朱印を押して燃え尽きる
+      // 1. 鐘に重なった瞬間に鐘が鳴り、文字を読むための静止時間を設ける
       const liveTarget = getBellCenter(useOverlay);
       if (withBell) {
         sound.playBell(intensity);
         animateBell(useOverlay, liveTarget);
       }
-      sound.playBurn();
-      effects?.spawnBurnBurst(
-        {
-          left: liveTarget.x - width / 2,
-          top: liveTarget.y - height / 2,
-          width,
-          height,
-        },
-        intensity
-      );
-      flyer.classList.add("is-burning");
-      onImpact?.();
 
-      const flyKey = `fly_${item.id}_${Math.random().toString(36).slice(2, 7)}`;
-      const cleanupTimer = setTimeout(() => {
-        purifyTimers.delete(flyKey);
-        activeFlyers.delete(flyer);
-        flyer.remove();
-        if (useOverlay) releaseBellOverlay(260);
-        resolve();
-      }, burnMs);
-      purifyTimers.set(flyKey, cleanupTimer);
+      const startBurn = () => {
+        // 2. 読み溜めの後に朱印を押し、ゆっくり燃えて灰にする
+        const burnTarget = getBellCenter(useOverlay);
+        sound.playBurn();
+        effects?.spawnBurnBurst(
+          {
+            left: burnTarget.x - width / 2,
+            top: burnTarget.y - height / 2,
+            width,
+            height,
+          },
+          intensity
+        );
+        if (fastBurn) flyer.classList.add("is-fast");
+        flyer.classList.add("is-burning");
+        onImpact?.();
+
+        const flyKey = `fly_${item.id}_${Math.random().toString(36).slice(2, 7)}`;
+        const cleanupTimer = setTimeout(() => {
+          purifyTimers.delete(flyKey);
+          activeFlyers.delete(flyer);
+          flyer.remove();
+          if (useOverlay) releaseBellOverlay(320);
+          resolve();
+        }, burnMs);
+        purifyTimers.set(flyKey, cleanupTimer);
+      };
+
+      if (holdMs > 0) {
+        const holdKey = `hold_${item.id}_${Math.random().toString(36).slice(2, 7)}`;
+        const holdTimer = setTimeout(() => {
+          purifyTimers.delete(holdKey);
+          startBurn();
+        }, holdMs);
+        purifyTimers.set(holdKey, holdTimer);
+      } else {
+        startBurn();
+      }
     };
   });
 }
@@ -616,8 +635,10 @@ function purifyItem(id, cardEl = null, options = {}) {
     forceOverlay: false,
     withBell,
     intensity,
-    flightMs: 360,
-    burnMs: 520,
+    flightMs: 480,
+    holdMs: 650,
+    burnMs: 950,
+    fastBurn: false,
     onImpact: () => {
       const finalize = () => {
         purifyTimers.delete(id);
@@ -632,7 +653,7 @@ function purifyItem(id, cardEl = null, options = {}) {
         refreshAll();
         scheduleAutoShareIfComplete();
       };
-      const t = setTimeout(finalize, 260);
+      const t = setTimeout(finalize, 520);
       purifyTimers.set(id, t);
     },
   });
@@ -694,7 +715,7 @@ async function purifyAllItems() {
   updateSummaryAndCounters();
 
   const maxAnimated = Math.min(queue.length, 8);
-  const stepMs = queue.length > 24 ? 130 : 185;
+  const stepMs = queue.length > 24 ? 240 : 340;
   const pendingPromises = [];
 
   for (let i = 0; i < queue.length; i++) {
@@ -708,8 +729,10 @@ async function purifyAllItems() {
         forceOverlay: true,
         withBell: i === 0 || i === Math.floor(maxAnimated / 2) || i === maxAnimated - 1,
         intensity: i === maxAnimated - 1 ? 1.25 : 0.9,
-        flightMs: 300,
-        burnMs: 420,
+        flightMs: 400,
+        holdMs: 320,
+        burnMs: 700,
+        fastBurn: true,
       });
       pendingPromises.push(p);
       await new Promise((r) => setTimeout(r, stepMs));
