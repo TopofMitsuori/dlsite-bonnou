@@ -1140,7 +1140,7 @@ function bindEvents() {
   $("btn-share-with-image").addEventListener("click", () => {
     const canvas = $("share-canvas");
     if (!navigator.share) {
-      showToast("お使いの環境は画像直接共有に非対応です。「画像を保存」または「画像をコピー」をご利用ください。");
+      showToast("お使いの環境は画像直接共有に非対応です。「Xで共有」をご利用ください。");
       return;
     }
     canvas.toBlob(async (blob) => {
@@ -1153,43 +1153,15 @@ function bindEvents() {
         text: quoteUrl ? `${rawText}\n${quoteUrl}` : rawText,
       };
       if (navigator.canShare && !navigator.canShare({ files: [file] })) {
-        showToast("このブラウザでは画像ファイルの直接共有に非対応です。「画像を保存」をご利用ください。");
+        showToast("このブラウザでは画像ファイルの直接共有に非対応です。「Xで共有」をご利用ください。");
         return;
       }
       try {
         await navigator.share(shareData);
       } catch (err) {
         if (err?.name !== "AbortError") {
-          showToast("共有に失敗しました。「画像を保存」または「画像をコピー」をご利用ください。");
+          showToast("共有に失敗しました。");
         }
-      }
-    }, "image/png");
-  });
-
-  $("btn-download-card").addEventListener("click", () => {
-    const canvas = $("share-canvas");
-    const link = document.createElement("a");
-    link.download = `bonnou-result-${new Date().toISOString().slice(0, 10)}.png`;
-    link.href = canvas.toDataURL("image/png");
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    showToast("結果証画像を保存しました");
-  });
-
-  $("btn-copy-card").addEventListener("click", () => {
-    const canvas = $("share-canvas");
-    if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
-      showToast("お使いのブラウザでは画像コピーに非対応です。「保存（PNG）」をご利用ください。");
-      return;
-    }
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        showToast("結果証画像をクリップボードへコピーしました");
-      } catch {
-        showToast("画像コピーに失敗しました。「保存（PNG）」をご利用ください。");
       }
     }, "image/png");
   });
