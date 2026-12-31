@@ -1,15 +1,13 @@
 // 煩悩除夜 メインアプリケーション制御
 import {
   filterItemsByYear,
-  getDemoItems,
   normalizeItem,
   parsePurchaseData,
-} from "./parser.js?v=20261231e";
-import { sound } from "./sound.js?v=20261231e";
-import { EffectsEngine } from "./effects.js?v=20261231e";
+} from "./parser.js?v=20261231i";
+import { sound } from "./sound.js?v=20261231i";
+import { EffectsEngine } from "./effects.js?v=20261231i";
 import {
   DEFAULT_QUOTE_TWEET_URL,
-  buildRetweetIntentUrl,
   buildShareStats,
   buildTweetText,
   buildTwitterIntentUrl,
@@ -18,7 +16,7 @@ import {
   judgeBonnouRank,
   normalizeTweetUrl,
   renderShareCard,
-} from "./share.js?v=20261231h";
+} from "./share.js?v=20261231i";
 
 const STORAGE_KEY = "dlsite_bonnou_session_v1";
 const MAX_INPUT_CHARS = 5 * 1024 * 1024;
@@ -420,7 +418,7 @@ function renderOfudaGrid() {
   if (list.length === 0) {
     empty.classList.remove("hidden");
     if (state.items.length === 0) {
-      emptyMsg.textContent = "まだ煩悩が納められていません。DLsite購入履歴を取り込むか、デモをお試しください。";
+      emptyMsg.textContent = "まだ購入履歴が取り込まれていません。「取り込み」から購入履歴を読み込んでください。";
     } else if (state.listFilter === "pending") {
       emptyMsg.textContent = "未浄化の煩悩はありません。すべて払い終えました。";
     } else if (state.listFilter === "purified") {
@@ -853,13 +851,6 @@ function applyImportedItems(rawItems, append, sourceLabel) {
   return true;
 }
 
-function loadDemo() {
-  state.yearFilter = "2026";
-  $("year-filter").value = "2026";
-  applyImportedItems(getDemoItems(), false, "デモ煩悩");
-  switchView("purify");
-}
-
 function syncShareInputsFromState() {
   $("share-scope").value = state.share.scope;
   $("share-amount-mode").value = state.share.amountMode;
@@ -880,18 +871,7 @@ function updateTweetControlsFromText(text) {
   if (warnEl) warnEl.classList.toggle("hidden", !isOver);
 
   $("btn-share-x").href = buildTwitterIntentUrl(text, quoteUrl);
-  $("btn-share-x-label").textContent = quoteUrl ? "Xで引用ポスト" : "Xに投稿";
-
-  const rtBtn = $("btn-retweet-origin");
-  const rtUrl = buildRetweetIntentUrl(quoteUrl);
-  if (rtBtn) {
-    if (rtUrl) {
-      rtBtn.href = rtUrl;
-      rtBtn.classList.remove("hidden");
-    } else {
-      rtBtn.classList.add("hidden");
-    }
-  }
+  $("btn-share-x-label").textContent = "Xで共有";
 }
 
 function updateShareView() {
@@ -979,9 +959,7 @@ function bindEvents() {
     updateSummaryAndCounters();
   });
 
-  // デモボタン
-  $("btn-load-demo").addEventListener("click", loadDemo);
-  $("btn-empty-demo").addEventListener("click", loadDemo);
+  // 浄化画面へ遷移
   $("btn-go-purify-from-import").addEventListener("click", () => switchView("purify"));
 
   // テキスト / HTML 貼付解析
