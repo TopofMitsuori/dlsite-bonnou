@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261231g" />
+  <link rel="stylesheet" href="./styles.css?v=20261231i" />
 </head>
 <body>
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
@@ -72,7 +72,6 @@
           <p class="unofficial-note">※本サイトは非公式の個人ツールであり、DLsite（株式会社エイシス）とは一切関係ありません。</p>
         </div>
         <div class="intro-actions">
-          <button type="button" id="btn-load-demo" class="btn btn-subtle">デモを試す</button>
           <button type="button" id="btn-go-purify-from-import" class="btn btn-subtle hidden">浄化画面へ</button>
         </div>
       </div>
@@ -275,7 +274,6 @@
         <p id="empty-state-message">購入履歴を取り込むと、お札として並んで1件ずつ払えます。</p>
         <div class="empty-actions">
           <button type="button" class="btn btn-subtle" data-goto="import">購入履歴を取り込む</button>
-          <button type="button" id="btn-empty-demo" class="btn btn-subtle">デモを試す</button>
         </div>
       </div>
     </section>
@@ -288,12 +286,11 @@
             <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
             </svg>
-            <span id="btn-share-x-label">Xに投稿</span>
+            <span id="btn-share-x-label">Xで共有</span>
           </a>
           <button type="button" id="btn-share-with-image" class="btn btn-subtle btn-share-img" title="対応端末では画像と本文をまとめてXアプリへ渡せます">画像付きでXに共有</button>
         </div>
         <div class="share-top-sub">
-          <a id="btn-retweet-origin" class="btn btn-subtle hidden" href="https://x.com/intent/retweet" target="_blank" rel="noopener noreferrer">元ポストをRT</a>
           <button type="button" id="btn-download-card" class="btn btn-subtle">画像を保存</button>
           <button type="button" id="btn-copy-card" class="btn btn-subtle" title="Xの投稿画面へそのまま貼り付けできます">画像をコピー</button>
         </div>
@@ -374,6 +371,6 @@
     <p>DL煩悩除夜の鐘は非公式ツールであり、DLsite（株式会社エイシス）とは一切関係ありません。購入データは外部へ送信されず、現在のタブ内（sessionStorage）でのみ保持され、実際の購入履歴には影響しません。</p>
   </footer>
 
-  <script type="module" src="./js/app.js?v=20261231h"></script>
+  <script type="module" src="./js/app.js?v=20261231i"></script>
 </body>
 </html>
