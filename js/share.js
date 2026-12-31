@@ -217,7 +217,7 @@ export function buildTwitterIntentUrl(text) {
   return `${base}?${params.toString()}`;
 }
 
-// 1200x630 の結果証カードを Canvas に描画（フラット・活版ポスター風）
+// 1200x630 の結果証カードを Canvas に描画（ゴシック・紙とインクの集計票スタイル）
 export function renderShareCard(canvas, stats, options) {
   const ctx = canvas.getContext("2d");
   const W = 1200;
@@ -225,71 +225,74 @@ export function renderShareCard(canvas, stats, options) {
   canvas.width = W;
   canvas.height = H;
 
-  // 背景（ソリッド漆黒）
-  ctx.fillStyle = "#120e0b";
+  const font = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
+
+  // 白い紙ベース
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
-  // 左端の朱の帯（唯一の強い色アクセント）
-  ctx.fillStyle = "#c4392b";
-  ctx.fillRect(0, 0, 14, H);
+  // 上下に極細の実線枠（シンプルな印刷物風）
+  ctx.strokeStyle = "#1a1a1a";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
 
   // ヘッダー
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#a69986";
-  ctx.font = '500 22px "Noto Sans JP", sans-serif';
-  ctx.fillText(`${stats.yearLabel} 結果証（非公式）`, 84, 96);
+  ctx.fillStyle = "#5c5c5c";
+  ctx.font = `500 22px ${font}`;
+  ctx.fillText(`${stats.yearLabel} 集計（非公式）`, 84, 102);
 
-  ctx.fillStyle = "#f0e8d8";
-  ctx.font = '800 54px "Shippori Mincho", "Yu Mincho", serif';
-  ctx.fillText("DL煩悩除夜の鐘", 84, 162, W - 260);
+  ctx.fillStyle = "#1a1a1a";
+  ctx.font = `900 50px ${font}`;
+  ctx.fillText("DL煩悩除夜の鐘", 84, 162, W - 280);
 
-  // 右上の朱印
+  // 右上のシンプルな朱の丸印
   const sealChar = stats.allCount > 0 && stats.allPurified >= stats.allCount ? "満" : "浄";
   ctx.save();
   ctx.translate(W - 134, 128);
-  ctx.rotate(-0.12);
-  ctx.strokeStyle = "#c4392b";
-  ctx.lineWidth = 6;
+  ctx.rotate(-0.1);
+  ctx.strokeStyle = "#b53324";
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(-50, -50, 100, 100, 10);
+  ctx.arc(0, 0, 44, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = "#c4392b";
-  ctx.font = '800 60px "Shippori Mincho", "Yu Mincho", serif';
+  ctx.fillStyle = "#b53324";
+  ctx.font = `900 46px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(sealChar, 0, 3);
+  ctx.fillText(sealChar, 0, 2);
   ctx.restore();
 
-  // 区切り線（1本のみ）
-  ctx.strokeStyle = "rgba(240, 232, 216, 0.14)";
-  ctx.lineWidth = 1.5;
+  // 区切り線
+  ctx.strokeStyle = "#d6d3cb";
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(84, 214);
-  ctx.lineTo(W - 84, 214);
+  ctx.moveTo(84, 210);
+  ctx.lineTo(W - 84, 210);
   ctx.stroke();
 
   // 左カラム: 件数
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#a69986";
-  ctx.font = '500 22px "Noto Sans JP", sans-serif';
-  ctx.fillText(options.scope === "all" ? "煩悩数" : "浄化数", 84, 274);
+  ctx.fillStyle = "#5c5c5c";
+  ctx.font = `500 22px ${font}`;
+  ctx.fillText(options.scope === "all" ? "対象件数" : "浄化件数", 84, 272);
 
-  ctx.fillStyle = "#f0e8d8";
-  ctx.font = '800 104px "Shippori Mincho", "Yu Mincho", serif';
+  ctx.fillStyle = "#1a1a1a";
+  ctx.font = `900 108px ${font}`;
   const countStr = String(stats.count);
-  ctx.fillText(countStr, 84, 384);
+  ctx.fillText(countStr, 84, 386);
   const countW = ctx.measureText(countStr).width;
-  ctx.fillStyle = "#a69986";
-  ctx.font = '600 32px "Shippori Mincho", "Yu Mincho", serif';
-  ctx.fillText("件", 84 + countW + 10, 376);
+  ctx.fillStyle = "#5c5c5c";
+  ctx.font = `700 32px ${font}`;
+  ctx.fillText("件", 84 + countW + 10, 380);
 
   // 右カラム: 金額
-  const col2X = 500;
-  ctx.fillStyle = "#a69986";
-  ctx.font = '500 22px "Noto Sans JP", sans-serif';
-  ctx.fillText("総額", col2X, 274);
+  const col2X = 480;
+  ctx.fillStyle = "#5c5c5c";
+  ctx.font = `500 22px ${font}`;
+  ctx.fillText("総額", col2X, 272);
 
   const amountDisplay =
     options.amountMode === "exact"
@@ -298,31 +301,35 @@ export function renderShareCard(canvas, stats, options) {
         ? formatRoundedYen(stats.amount)
         : "非表示";
 
-  ctx.fillStyle = options.amountMode === "hidden" ? "#7a6f60" : "#c8a45c";
-  ctx.font = '800 84px "Shippori Mincho", "Yu Mincho", serif';
+  ctx.fillStyle = options.amountMode === "hidden" ? "#787878" : "#b53324";
+  ctx.font = `900 84px ${font}`;
   ctx.fillText(amountDisplay, col2X, 378, W - col2X - 84);
 
   // 下段区切り線
-  ctx.strokeStyle = "rgba(240, 232, 216, 0.14)";
+  ctx.strokeStyle = "#d6d3cb";
   ctx.beginPath();
   ctx.moveTo(84, 438);
   ctx.lineTo(W - 84, 438);
   ctx.stroke();
 
   // 称号
-  ctx.fillStyle = "#f0e8d8";
-  ctx.font = '700 42px "Shippori Mincho", "Yu Mincho", serif';
-  ctx.fillText(stats.rank.title, 84, 512, W - 168);
+  ctx.fillStyle = "#5c5c5c";
+  ctx.font = `500 18px ${font}`;
+  ctx.fillText("称号", 84, 482);
+
+  ctx.fillStyle = "#1a1a1a";
+  ctx.font = `900 38px ${font}`;
+  ctx.fillText(stats.rank.title, 84, 530, W - 360);
 
   if (options.customNote && options.customNote.trim()) {
-    ctx.fillStyle = "#a69986";
-    ctx.font = '400 22px "Noto Sans JP", sans-serif';
-    ctx.fillText(options.customNote.trim(), 84, 558, W - 360);
+    ctx.fillStyle = "#5c5c5c";
+    ctx.font = `400 20px ${font}`;
+    ctx.fillText(options.customNote.trim(), 84, 566, W - 360);
   }
 
   // 右下ハッシュタグ
   ctx.textAlign = "right";
-  ctx.fillStyle = "#a69986";
-  ctx.font = '500 20px "Noto Sans JP", sans-serif';
+  ctx.fillStyle = "#5c5c5c";
+  ctx.font = `700 20px ${font}`;
   ctx.fillText("#DL煩悩除夜の鐘", W - 84, 558);
 }
