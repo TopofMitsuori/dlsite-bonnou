@@ -96,27 +96,6 @@ export class EffectsEngine {
       }
     }
 
-    for (let i = 0; i < 36; i++) {
-      const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.12;
-      const speed = 2.0 + Math.random() * 3.2;
-      this.particles.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.5,
-        size: 1.8 + Math.random() * 2.5,
-        rot: 0,
-        vrot: 0,
-        life: 0,
-        maxLife: 42 + Math.random() * 24,
-        color: i % 3 === 0 ? "#b53324" : "#3a3a3a",
-        kind: "gold",
-      });
-    }
-    if (this.particles.length > MAX_PARTICLES) {
-      this.particles.splice(0, this.particles.length - MAX_PARTICLES);
-    }
-
     const wave = document.getElementById("shockwave");
     if (wave) {
       wave.style.left = `${cx}px`;
