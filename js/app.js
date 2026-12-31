@@ -6,7 +6,7 @@ import {
   parsePurchaseData,
 } from "./parser.js?v=20261231c";
 import { sound } from "./sound.js?v=20261231c";
-import { EffectsEngine } from "./effects.js?v=20261231c";
+import { EffectsEngine } from "./effects.js?v=20261231d";
 import {
   buildShareStats,
   buildTweetText,
